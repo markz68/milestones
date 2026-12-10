@@ -96,3 +96,10 @@ header .icon-button{background:transparent;color:#fff;border-color:#66877b;borde
 [data-theme="dark"] .form-error,[data-theme="dark"] .danger{color:#ffbbbb}
 [data-theme="dark"] #toast{background:#355446}
 #backup-error:empty{display:none}
+
+/* Equal-sized timeline actions, including narrow mobile screens. */
+.workspace-top{flex-wrap:wrap}
+.workspace-top .event-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:0 0 auto;min-width:0}
+.workspace-top .event-actions button,.workspace-top .event-actions #add{width:100%;min-width:0;min-height:48px;font-size:16px;padding:10px 8px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+@media(max-width:600px){.workspace-top .event-actions{width:100%;flex-basis:100%}}
+@media(max-width:340px){.workspace-top .event-actions button,.workspace-top .event-actions #add{font-size:14px;gap:4px;padding:8px 4px}}
