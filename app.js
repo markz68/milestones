@@ -149,9 +149,7 @@ window.addEventListener('storage',evt=>{if(evt.key===KEY){try{if(evt.newValue===
 initSettings();
 initDriveSync({confirmAction,getLocal:currentState,applyLocal:next=>{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='drive-dialog'&&d.id!=='backup-tools')d.close();});persist(mergeStates(next,currentState()));}});
 
-function openPrefilledEvent(){
- const url=new URL(location.href),p=url.searchParams;
- if(p.get('add')!=='1')return;
+function prefillEvent(p){
  openEditor();
  selectCategory(p.get('category'));
  for(const key of ['title','notes','source']){
@@ -161,9 +159,38 @@ function openPrefilledEvent(){
  const date=p.get('date')||'';
  if(validDate(date,'day'))$('date-day').value=date;
  else if(date)$('form-error').textContent='The supplied date is invalid. Choose a valid date before saving.';
+}
+function openPrefilledEvent(){
+ const url=new URL(location.href),p=url.searchParams;
+ if(p.get('add')!=='1')return;
+ prefillEvent(p);
  for(const key of ['add','title','date','category','notes','source'])p.delete(key);
  history.replaceState(history.state,'',url.href);
 }
+function parseClipboardEvent(raw){
+ const url=new URL(raw.trim());
+ if(url.origin!==location.origin||url.pathname!==new URL('./',location.href).pathname||url.searchParams.get('add')!=='1')throw Error('Paste a valid Milestones event link.');
+ const p=url.searchParams;
+ if(!p.get('title')?.trim()||!validDate(p.get('date')||'','day'))throw Error('The event link must include a name and valid date.');
+ return p;
+}
+$('paste-event').addEventListener('click',async()=>{
+ $('paste-value').value='';$('paste-error').textContent='';$('paste-dialog').showModal();
+ try{
+  if(navigator.clipboard?.readText){
+   const raw=await navigator.clipboard.readText();
+   if(!$('paste-dialog').open||$('paste-value').value)return;
+   $('paste-value').value=raw;
+   const p=parseClipboardEvent(raw);
+   $('paste-dialog').close();prefillEvent(p);
+  }
+ }catch{if($('paste-dialog').open)$('paste-value').focus();}
+});
+$('paste-form').addEventListener('submit',evt=>{
+ evt.preventDefault();
+ try{const p=parseClipboardEvent($('paste-value').value);$('paste-dialog').close();prefillEvent(p);}
+ catch(error){$('paste-error').textContent=error.message;}
+});
 
 render();openPrefilledEvent();setInterval(()=>{render();if($('details').open&&!$('delete-confirm').open&&!$('action-confirm').open){$('details').close();showDetails(selected);}},60000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
