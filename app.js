@@ -125,5 +125,21 @@ $('undo').addEventListener('click',async()=>{try{const raw=localStorage.getItem(
 window.addEventListener('storage',evt=>{if(evt.key===KEY){try{if(evt.newValue===null)throw Error('Local storage removed');state=validateState(JSON.parse(evt.newValue));events=state.events;blocked=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());render();window.dispatchEvent(new Event('milestones-changed'));notify('Updated from another tab.');}catch{blocked=true;notify('Another tab wrote unreadable data. Saving has been paused.');}}});
 initSettings();
 initDriveSync({confirmAction,getLocal:currentState,applyLocal:next=>{document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='drive-dialog'&&d.id!=='backup-tools')d.close();});persist(mergeStates(next,currentState()));}});
-render();setInterval(()=>{render();if($('details').open&&!$('delete-confirm').open&&!$('action-confirm').open){$('details').close();showDetails(selected);}},60000);
+
+function openPrefilledEvent(){
+ const url=new URL(location.href),p=url.searchParams;
+ if(p.get('add')!=='1')return;
+ openEditor();
+ for(const key of ['title','category','notes','source']){
+  const value=p.get(key);
+  if(value!==null)$(key).value=value.slice(0,$(key).maxLength);
+ }
+ const date=p.get('date')||'';
+ if(validDate(date,'day'))$('date-day').value=date;
+ else if(date)$('form-error').textContent='The supplied date is invalid. Choose a valid date before saving.';
+ for(const key of ['add','title','date','category','notes','source'])p.delete(key);
+ history.replaceState(history.state,'',url.href);
+}
+
+render();openPrefilledEvent();setInterval(()=>{render();if($('details').open&&!$('delete-confirm').open&&!$('action-confirm').open){$('details').close();showDetails(selected);}},60000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
